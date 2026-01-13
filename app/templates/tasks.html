@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Manager</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        input, button { padding: 8px; margin: 5px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 10px; }
+        button { cursor: pointer; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background: white;
+            padding: 20px;
+            margin: 10% auto;
+            width: 400px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>🔥 Task Manager</h2>
+
+<!-- ADD TASK -->
+<h3>Add Task</h3>
+<input id="title" placeholder="Title">
+<input id="description" placeholder="Description">
+<input id="due_date" placeholder="Due Date">
+<input id="status" placeholder="Status">
+<button onclick="addTask()">Add</button>
+
+<!-- TASK LIST -->
+<h3>Tasks</h3>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th><th>Title</th><th>Description</th><th>Status</th><th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="taskTable"></tbody>
+</table>
+
+<!-- UPDATE MODAL -->
+<div id="updateModal" class="modal">
+    <div class="modal-content">
+        <h3>Update Task</h3>
+        <input id="u_title" placeholder="Title">
+        <input id="u_description" placeholder="Description">
+        <input id="u_due_date" placeholder="Due Date">
+        <input id="u_status" placeholder="Status">
+        <br>
+        <button onclick="submitUpdate()">Update</button>
+        <button onclick="closeModal()">Cancel</button>
+    </div>
+</div>
+
+<script>
+const API = "/api/tasks";
+let currentTaskId = null;
+
+// FETCH TASKS
+async function loadTasks() {
+    const res = await fetch(`${API}/`);
+    const json = await res.json();
+
+    const tbody = document.getElementById("taskTable");
+    tbody.innerHTML = "";
+
+    json.data.forEach(task => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${task.id}</td>
+                <td>${task.title}</td>
+                <td>${task.description ?? ""}</td>
+                <td>${task.status}</td>
+                <td>
+                    <button onclick="openUpdate(${task.id}, '${task.title}', '${task.description ?? ""}', '${task.due_date ?? ""}', '${task.status ?? ""}')">✏️</button>
+                    <button onclick="deleteTask(${task.id})">❌</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+// ADD TASK
+async function addTask() {
+    const title = document.getElementById("title").value;
+    const description = document.getElementById("description").value;
+    const due_date = document.getElementById("due_date").value;
+    const status = document.getElementById("status").value;
+
+    await fetch(`${API}/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description, due_date, status })
+    });
+
+    loadTasks();
+}
+
+// DELETE TASK
+async function deleteTask(id) {
+    await fetch(`${API}/${id}`, { method: "DELETE" });
+    loadTasks();
+}
+
+// OPEN UPDATE MODAL
+function openUpdate(id, title, description, dueDate, status) {
+    currentTaskId = id;
+    document.getElementById("u_title").value = title;
+    document.getElementById("u_description").value = description;
+    document.getElementById("u_due_date").value = dueDate;
+    document.getElementById("u_status").value = status;
+    document.getElementById("updateModal").style.display = "block";
+}
+
+// CLOSE MODAL
+function closeModal() {
+    document.getElementById("updateModal").style.display = "none";
+}
+
+// SUBMIT UPDATE
+async function submitUpdate() {
+    const payload = {};
+
+    const title = document.getElementById("u_title").value;
+    const description = document.getElementById("u_description").value;
+    const due_date = document.getElementById("u_due_date").value;
+    const status = document.getElementById("u_status").value;
+
+    if (title) payload.title = title;
+    if (description) payload.description = description;
+    if (due_date) payload.due_date = due_date;
+    if (status) payload.status = status;
+
+    await fetch(`${API}/${currentTaskId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+
+    closeModal();
+    loadTasks();
+}
+
+// INIT
+loadTasks();
+</script>
+
+</body>
+</html>
